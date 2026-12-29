@@ -1,0 +1,52 @@
+server:
+  port: ${API_GATEWAY_PORT:8765}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: ${DISCOVERY_LOCATOR:true}
+          lower-case-service-id: true
+      routes:
+        - id: rest-i-convert-id
+          uri: lb://rest-i-convert
+          predicates:
+            - Path=/api/v1/**
+          filters:
+            - StripPrefix=2
+            - name: CircuitBreaker
+              args:
+                name: rest-i-convert
+                fallbackUri: forward:/fallback/rest-i-convert
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, gateway
+  endpoint:
+    gateway:
+      access: read_only
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.example.gateway: INFO
+circuitBreaker:
+  sliding-window-size: ${SLIDING_WINDOW_SIZE:1000}
+  minimum-number-of-calls: ${MINIMUM_NUMBER_OF_CALLS:500}
+  failure-rate-threshold: ${FAILURE-RATE:70}
+  slow-call-duration: ${SLOW-CALL-DURATION:2}
+  slow-call-rate: ${SLOW-CALL-RATE:70}
+  wait-duration-in-open: ${WAIT_DURATION_IN_OPEN:10}
+  permitted-number-in-half-open: ${PERMITTED_NUMBER_IN_HALF:200}
+  time-out-duration-minutes: ${TIME_OUT_DURATION_MINUTES:4}
